@@ -22,13 +22,143 @@
 //      แล้วแสดงฟอร์มด้วย {open && <AddForm ... />}
 //   3. หลังเรียนช่วง F: ย้าย useEffect จากข้อ 1 ไปไว้ที่ src/hooks/useDocumentTitle.ts
 
-// ผู้ยืมของแอปนี้ ลบ // ข้างหน้าเมื่อเริ่ม CP2
-// const USER_ID = "ก้อง";
+
+
+import { useState } from "react";
+import type { Equipment } from "./types";
+
+import { AddForm } from "./components/AddForm";
+import { EquipmentList } from "./components/EquipmentList";
+
+import { loadItems, saveItems } from "./data/store";
+
+import {
+  listAvailable,
+  borrowItem,
+  returnItem,
+  removeItem,
+  addItem,
+} from "./domain/borrowRules";
+
+import { useDocumentTitle } from "./hooks/useDocumentTitle";
+
+const USER_ID = "ก้อง";
 
 export default function App() {
+  const [items, setItems] = useState<Equipment[]>(loadItems);
+  const [message, setMessage] = useState("");
+  const [open, setOpen] = useState(true);
+
+  const availableCount = listAvailable(items).length;
+
+  // CP4: ใช้ Custom Hook ตั้งชื่อแท็บ
+ useDocumentTitle(`ว่าง ${availableCount} ชิ้น`);
+
+  // CP2: ยืมอุปกรณ์
+  const handleBorrow = (id: number) => {
+    try {
+      const nextItems = borrowItem(items, id, USER_ID);
+
+      setItems(nextItems);
+      saveItems(nextItems);
+      setMessage("");
+    } catch (error) {
+      setMessage(
+        error instanceof Error
+          ? error.message
+          : "ไม่สามารถยืมอุปกรณ์ได้"
+      );
+    }
+  };
+
+  // CP2: คืนอุปกรณ์
+  const handleReturn = (id: number) => {
+    try {
+      const nextItems = returnItem(items, id);
+
+      setItems(nextItems);
+      saveItems(nextItems);
+      setMessage("");
+    } catch (error) {
+      setMessage(
+        error instanceof Error
+          ? error.message
+          : "ไม่สามารถคืนอุปกรณ์ได้"
+      );
+    }
+  };
+
+  // CP2: ลบอุปกรณ์
+  const handleRemove = (id: number) => {
+    try {
+      const nextItems = removeItem(items, id);
+
+      setItems(nextItems);
+      saveItems(nextItems);
+      setMessage("");
+    } catch (error) {
+      setMessage(
+        error instanceof Error
+          ? error.message
+          : "ไม่สามารถลบอุปกรณ์ได้"
+      );
+    }
+  };
+
+  // CP3: เพิ่มอุปกรณ์
+  const handleAdd = (name: string): boolean => {
+    try {
+      const nextItems = addItem(items, name);
+
+      setItems(nextItems);
+      saveItems(nextItems);
+      setMessage("");
+
+      return true;
+    } catch (error) {
+      setMessage(
+        error instanceof Error
+          ? error.message
+          : "ไม่สามารถเพิ่มอุปกรณ์ได้"
+      );
+
+      return false;
+    }
+  };
+
   return (
     <main>
       <h1>ระบบยืม-คืนอุปกรณ์</h1>
+
+      {/* CP1: สรุปรายการอุปกรณ์ */}
+      <p>
+        มีอุปกรณ์ {items.length} รายการ · ว่าง {availableCount}
+      </p>
+
+      {/* CP3: แสดงข้อความแจ้งเตือน */}
+      {message && (
+        <p role="alert">
+          {message}
+        </p>
+      )}
+
+      {/* CP4: ซ่อนและเปิดฟอร์ม */}
+      <button
+        type="button"
+        onClick={() => setOpen((value) => !value)}
+      >
+        {open ? "ซ่อนฟอร์ม" : "เปิดฟอร์ม"}
+      </button>
+
+      {open && <AddForm onAdd={handleAdd} />}
+
+      {/* CP1–CP2: แสดงรายการและส่งฟังก์ชันให้ลูก */}
+      <EquipmentList
+        items={items}
+        onBorrow={handleBorrow}
+        onReturn={handleReturn}
+        onRemove={handleRemove}
+      />
     </main>
   );
 }

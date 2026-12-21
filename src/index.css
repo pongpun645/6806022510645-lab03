@@ -51,7 +51,7 @@ li {
 
 /* ดันปุ่มแรกของแถวไปทางขวา ปุ่มที่เหลือตามไปด้วย */
 li button:first-of-type {
-  margin-left: auto;
+  scroll-margin-right: auto;
 }
 
 [role="alert"] {
